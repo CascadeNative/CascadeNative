@@ -6,7 +6,7 @@ CascadeNative is an independent software project maintained by HorsTheCode.
 
 | Configuration | OCCT | ABI line | Suffix | Versions | Status |
 |---|---|---|---|---|---|
-| `occt-8.0.2` | 8.0.2 (tag `V8_0_2`) | `cn802` | `-cn802` | `8.0.2.1` to `8.0.2.99` | active; candidate `8.0.2.1-preview.5`, not published |
+| `occt-8.0.2` | 8.0.2 (tag `V8_0_2`) | `cn802` | `-cn802` | `8.0.2.1` to `8.0.2.99` | active; preview `8.0.2.1-preview.5` published 2026-12-26 |
 
 `scripts\list.ps1` prints the configurations from `configs/`. A configuration is never changed in place for
 another OCCT version: a new version is a new folder ([ADDING-OCCT-VERSION.md](ADDING-OCCT-VERSION.md)).

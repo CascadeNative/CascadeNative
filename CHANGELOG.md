@@ -3,7 +3,9 @@
 CascadeNative is an independent software project maintained by HorsTheCode. Versions:
 [docs/VERSIONING.md](docs/VERSIONING.md).
 
-## 8.0.2.1-preview.5 (candidate, not published)
+## 8.0.2.1-preview.5 (2026-12-26, first public version)
+
+On nuget.org and as a [GitHub release](https://github.com/CascadeNative/CascadeNative/releases/tag/v8.0.2.1-preview.5).
 
 The same 53 DLLs as `8.0.2.1-preview.4`; no OCCT was compiled for it. The targets of the Runtime package do not change.
 

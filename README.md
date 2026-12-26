@@ -13,8 +13,10 @@ Maintainer: HorsTheCode
 Contact: horsthecode@gmail.com
 Project: <https://github.com/CascadeNative/CascadeNative>, problems and questions: <https://github.com/CascadeNative/CascadeNative/issues>
 
-> **Status: preview, not published.** No package of CascadeNative is on nuget.org. The candidate is
-> `8.0.2.1-preview.5`, built and validated locally. See [CHANGELOG.md](CHANGELOG.md).
+> **Status: preview.** `8.0.2.1-preview.5` is the first public version: [Runtime](https://www.nuget.org/packages/CascadeNative.Runtime.win-x64) and
+> [SDK](https://www.nuget.org/packages/CascadeNative.SDK.win-x64) on nuget.org, the source code and the
+> known limits in the [GitHub release](https://github.com/CascadeNative/CascadeNative/releases/tag/v8.0.2.1-preview.5).
+> Names, options and content may still change. See [CHANGELOG.md](CHANGELOG.md).
 
 ## What it is
 
