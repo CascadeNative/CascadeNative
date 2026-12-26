@@ -1,0 +1,25 @@
+# Everything that a script produces: builds, caches, stages, logs and evidence.
+/out/
+
+# vcpkg writes here only when it is called without --x-install-root.
+/vcpkg_installed/
+
+# Editors
+/.vs/
+/.vscode/
+*.user
+
+# .NET and CMake outputs, if a test is ever built inside the source tree
+bin/
+obj/
+CMakeUserPresets.json
+
+# Packages and archives are produced in out/, never committed
+*.nupkg
+*.snupkg
+*.zip
+
+# Temporary files
+*.tmp
+*.log
+Thumbs.db

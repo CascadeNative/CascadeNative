@@ -1,0 +1,28 @@
+<!--
+  The program of E5 and E6. What it references comes from properties, so that each scenario is one command:
+    UseKitA, UseKitB   true: reference CnTest.KitA or CnTest.KitB (versions KitAVersion, KitBVersion)
+    AddKitC            true: also the kit of another ABI line (E6.1)
+    UseSdk             true: reference only the SDK package (E5.3)
+    ForceRuntime       a version: also reference the Runtime package directly (E6.2, E6.3)
+    Strict             true: NU1605 and NU1608 are errors
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>CnTest</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <KitAVersion Condition="'$(KitAVersion)' == ''">1.0.0-test</KitAVersion>
+    <KitBVersion Condition="'$(KitBVersion)' == ''">1.0.0-test</KitBVersion>
+    <DefineConstants Condition="'$(UseKitA)' == 'true'">$(DefineConstants);KIT_A</DefineConstants>
+    <DefineConstants Condition="'$(UseKitB)' == 'true'">$(DefineConstants);KIT_B</DefineConstants>
+    <WarningsAsErrors Condition="'$(Strict)' == 'true'">$(WarningsAsErrors);NU1605;NU1608</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CnTest.KitA" Version="$(KitAVersion)" Condition="'$(UseKitA)' == 'true'" />
+    <PackageReference Include="CnTest.KitB" Version="$(KitBVersion)" Condition="'$(UseKitB)' == 'true'" />
+    <PackageReference Include="CnTest.KitC" Version="1.0.0-test" Condition="'$(AddKitC)' == 'true'" />
+    <PackageReference Include="CascadeNative.SDK.win-x64" Version="[$(CnVersion)]" Condition="'$(UseSdk)' == 'true'" />
+    <PackageReference Include="CascadeNative.Runtime.win-x64" Version="$(ForceRuntime)" Condition="'$(ForceRuntime)' != ''" />
+  </ItemGroup>
+</Project>

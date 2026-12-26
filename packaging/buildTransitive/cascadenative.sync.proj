@@ -1,0 +1,126 @@
+<!--
+  Makes the files of one version of CascadeNative.Runtime.win-x64 exact in one folder. Called by the targets file
+  beside it, once for the output folder and once for the publish folder. MIT license, CascadeNative (HorsTheCode).
+
+  The package has a list of its files with their SHA-256: cascadenative-<line>.files.txt. The list is also written
+  beside the DLLs of the folder; there it is the record of what this package put into the folder. Three rules:
+    1. The content decides, never the size or the time of a file: a file whose SHA-256 is not the one of the list is
+       replaced. MSBuild alone compares size and time, and OCCT builds have DLLs of the same size.
+    2. Only files of the record are deleted, only with the names of this line, and only when their SHA-256 is still
+       the recorded one. A file of another package, of the application or of the user is never touched; a recorded
+       file that somebody changed stays, with warning CN0002.
+    3. What is right already is not written again.
+  It says what it does: nothing when nothing was wrong; one line after a change of the version; warning CN0006 when
+  the files of this same version had been changed or deleted by somebody, and were put back. Two processes that write
+  into one folder at the same time are not supported: one of them stops with error CN0007, and the next build repairs.
+  Properties: Folder (absolute, with a last backslash), Resources (false: DLLs only), Bundled (true: the DLLs
+  are inside a single-file program, so they are neither copied nor recorded), NoRecord (true: the record in the folder
+  was copied just now with the files of the package, and says nothing about what was there before).
+-->
+<Project DefaultTargets="Sync">
+  <Target Name="Files" Returns="@(_CnFile)">
+    <ItemGroup>
+      <_CnList Include="$(MSBuildThisFileDirectory)cascadenative-*.files.txt" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_CnListPath>@(_CnList->'%(FullPath)')</_CnListPath>
+      <_CnRecordName>@(_CnList->'%(Filename)%(Extension)')</_CnRecordName>
+      <_CnLine>$(_CnRecordName.Replace('cascadenative-', '').Replace('.files.txt', ''))</_CnLine>
+      <_CnPackage>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</_CnPackage>
+      <!-- The only names that this package may own in a folder. -->
+      <_CnOwnName>^([^/\\:*?]+-$(_CnLine)\.dll|resources-$(_CnLine)/[^:*?]+)$</_CnOwnName>
+    </PropertyGroup>
+    <Error Code="CN0003" Condition="!Exists('$(_CnListPath)')" Text="The package CascadeNative.Runtime.win-x64 must have one list of its files in buildTransitive; it has '$(_CnListPath)'. Restore the package again." />
+    <ReadLinesFromFile File="$(_CnListPath)"><Output TaskParameter="Lines" ItemName="_CnText" /></ReadLinesFromFile>
+    <ItemGroup>
+      <_CnHead Include="@(_CnText)" Condition="!$([System.String]::Copy('%(_CnText.Identity)').Contains('|'))" />
+      <_CnEntry Include="@(_CnText)" Condition="$([System.String]::Copy('%(_CnText.Identity)').Contains('|'))">
+        <Kind>$([System.Text.RegularExpressions.Regex]::Replace('%(_CnText.Identity)', '^([^|]*).*$', '$1'))</Kind>
+        <Path>$([System.Text.RegularExpressions.Regex]::Replace('%(_CnText.Identity)', '^[^|]*\|([^|]*).*$', '$1'))</Path>
+        <Sha256>$([System.Text.RegularExpressions.Regex]::Replace('%(_CnText.Identity)', '^[^|]*\|[^|]*\|([^|]*).*$', '$1'))</Sha256>
+        <Bytes>$([System.Text.RegularExpressions.Regex]::Replace('%(_CnText.Identity)', '^[^|]*\|[^|]*\|[^|]*\|([^|]*).*$', '$1'))</Bytes>
+      </_CnEntry>
+      <_CnFile Include="@(_CnEntry->'$(_CnPackage)runtimes\win-x64\native\%(Path)')" Condition="'%(_CnEntry.Kind)' == 'dll'" />
+      <_CnFile Include="@(_CnEntry->'$(_CnPackage)resources\%(Path)')" Condition="'%(_CnEntry.Kind)' == 'resource' and '$(Resources)' != 'false'" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="Sync" DependsOnTargets="Files" Returns="@(_CnFile)">
+    <Error Condition="'$(Folder)' == ''" Text="cascadenative.sync.proj needs the property Folder." />
+    <ItemGroup>
+      <_CnWant Include="@(_CnFile->'$(Folder)%(Path)')"><From>%(_CnFile.Identity)</From></_CnWant>
+    </ItemGroup>
+    <ItemGroup Condition="'$(Bundled)' == 'true'">
+      <_CnWant Remove="@(_CnWant)" Condition="'%(_CnWant.Kind)' == 'dll'" />
+    </ItemGroup>
+
+    <!-- What an earlier version put here and this one does not have. -->
+    <PropertyGroup><_CnRecord>$(Folder)$(_CnRecordName)</_CnRecord></PropertyGroup>
+    <ReadLinesFromFile File="$(_CnRecord)" Condition="Exists('$(_CnRecord)')"><Output TaskParameter="Lines" ItemName="_CnOldText" /></ReadLinesFromFile>
+    <ItemGroup>
+      <_CnOldHead Include="@(_CnOldText)" Condition="$([System.String]::Copy('%(_CnOldText.Identity)').StartsWith('version='))" />
+      <_CnNewHead Include="@(_CnHead)" Condition="$([System.String]::Copy('%(_CnHead.Identity)').StartsWith('version='))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_CnBefore>@(_CnOldHead)</_CnBefore>
+      <_CnBefore>$(_CnBefore.Replace('version=', ''))</_CnBefore>
+      <_CnBefore Condition="'$(NoRecord)' == 'true'"></_CnBefore>
+      <_CnVersion>@(_CnNewHead)</_CnVersion>
+      <_CnVersion>$(_CnVersion.Replace('version=', ''))</_CnVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- For the caller, which knows its project: which version was here before. -->
+      <_CnFile><Before>$(_CnBefore)</Before><Version>$(_CnVersion)</Version><Folder>$(Folder)</Folder></_CnFile>
+      <_CnOldText Remove="@(_CnOldText)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_CnOldText.Identity)', '^(dll|resource)\|[^|]+\|[0-9a-f]{64}\|[0-9]+$'))" />
+      <_CnOldEntry Include="@(_CnOldText)">
+        <Path>$([System.Text.RegularExpressions.Regex]::Replace('%(_CnOldText.Identity)', '^[^|]*\|([^|]*).*$', '$1'))</Path>
+        <Sha256>$([System.Text.RegularExpressions.Regex]::Replace('%(_CnOldText.Identity)', '^[^|]*\|[^|]*\|([^|]*).*$', '$1'))</Sha256>
+      </_CnOldEntry>
+      <_CnOldEntry Remove="@(_CnOldEntry)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_CnOldEntry.Path)', '$(_CnOwnName)')) or $([System.String]::Copy('%(_CnOldEntry.Path)').Contains('..'))" />
+      <_CnStale Include="@(_CnOldEntry->'$(Folder)%(Path)')" Exclude="@(_CnWant)" />
+      <_CnStale Remove="@(_CnStale)" Condition="!Exists('%(_CnStale.Identity)')" />
+    </ItemGroup>
+    <GetFileHash Files="@(_CnStale)" Algorithm="SHA256" Condition="'@(_CnStale)' != ''"><Output TaskParameter="Items" ItemName="_CnStaleHash" /></GetFileHash>
+    <ItemGroup>
+      <_CnDelete Include="@(_CnStaleHash)" Condition="'%(_CnStaleHash.FileHash)' == '%(_CnStaleHash.Sha256)'" />
+      <_CnChanged Include="@(_CnStaleHash)" Condition="'%(_CnStaleHash.FileHash)' != '%(_CnStaleHash.Sha256)'" />
+    </ItemGroup>
+    <Delete Files="@(_CnDelete)" />
+    <Warning Code="CN0002" Condition="'@(_CnChanged)' != ''" Text="%(_CnChanged.Identity) came from an earlier version of CascadeNative.Runtime.win-x64 and was changed since. This version does not have it. It is left in place: delete it if it is not yours." />
+
+    <!-- What is missing or has another content. -->
+    <ItemGroup><_CnHere Include="@(_CnWant)" Condition="Exists('%(_CnWant.Identity)')" /></ItemGroup>
+    <GetFileHash Files="@(_CnHere)" Algorithm="SHA256" Condition="'@(_CnHere)' != ''"><Output TaskParameter="Items" ItemName="_CnHereHash" /></GetFileHash>
+    <ItemGroup>
+      <_CnRight Include="@(_CnHereHash)" Condition="'%(_CnHereHash.FileHash)' == '%(_CnHereHash.Sha256)'" />
+      <_CnWrong Include="@(_CnHereHash)" Condition="'%(_CnHereHash.FileHash)' != '%(_CnHereHash.Sha256)'" />
+      <_CnCopy Include="@(_CnWant)" Exclude="@(_CnRight)" />
+    </ItemGroup>
+    <!-- A file of the record that is not there: the .NET SDK has put a missing DLL back before this. -->
+    <ItemGroup>
+      <_CnRecorded Include="@(_CnOldEntry->'$(Folder)%(Path)')" />
+      <_CnNotRecorded Include="@(_CnWant)" Exclude="@(_CnRecorded)" />
+      <_CnLost Include="@(_CnWant)" Exclude="@(_CnHere);@(_CnNotRecorded)" />
+      <_CnRepaired Include="@(_CnWrong);@(_CnLost)" Condition="'$(_CnBefore)' != '' and '$(_CnBefore)' == '$(_CnVersion)'" />
+    </ItemGroup>
+    <!-- Deleted first: with hard links, writing over the file would change the package folder of NuGet. -->
+    <Delete Files="@(_CnWrong)" />
+    <Copy SourceFiles="@(_CnCopy->'%(From)')" DestinationFiles="@(_CnCopy)" SkipUnchangedFiles="false" Condition="'@(_CnCopy)' != ''" />
+    <GetFileHash Files="@(_CnCopy)" Algorithm="SHA256" Condition="'@(_CnCopy)' != ''"><Output TaskParameter="Items" ItemName="_CnCopied" /></GetFileHash>
+    <PropertyGroup><_CnDamaged Condition="'%(_CnCopied.FileHash)' != '%(_CnCopied.Sha256)'">true</_CnDamaged></PropertyGroup>
+    <Error Code="CN0003" Condition="'%(_CnCopied.FileHash)' != '%(_CnCopied.Sha256)'" Text="%(_CnCopied.Identity) does not have the content that the package CascadeNative.Runtime.win-x64 lists: the package folder of NuGet is damaged. Delete the folder $(_CnPackage) and restore again." />
+
+    <WriteLinesToFile File="$(_CnRecord)" Lines="@(_CnHead);@(_CnWant->'%(Kind)|%(Path)|%(Sha256)|%(Bytes)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <PropertyGroup>
+      <_CnNames>@(_CnRepaired->'%(Path)', ', ')</_CnNames>
+      <_CnNames Condition="$(_CnNames.Length) &gt; 300">$(_CnNames.Substring(0, 300))...</_CnNames>
+    </PropertyGroup>
+    <Warning Code="CN0006" Condition="'@(_CnRepaired)' != ''" Text="@(_CnRepaired->Count()) files of CascadeNative.Runtime.win-x64 $(_CnVersion) in $(Folder) had been changed or deleted since the last build and were put back: $(_CnNames). To use a changed library on purpose, replace it after the last build or publish: README.md of the package, 'Replacing a library'." />
+    <Message Importance="high" Condition="'$(_CnBefore)' != '' and '$(_CnBefore)' != '$(_CnVersion)'" Text="CascadeNative.Runtime.win-x64 $(_CnBefore) -&gt; $(_CnVersion) in $(Folder): @(_CnCopy->Count()) files corrected by content, @(_CnDelete->Count()) old files deleted." />
+    <OnError ExecuteTargets="_CnFailed" />
+  </Target>
+
+  <Target Name="_CnFailed" Condition="'$(_CnDamaged)' != 'true'">
+    <Error Code="CN0007" Text="The files of CascadeNative.Runtime.win-x64 in $(Folder) could not be made exact, so the folder may have files of two versions: do not use it. A program that runs from this folder, or another build that writes into it at the same time, holds a file. Close the program, build one after the other, and build again: that repairs the folder." />
+  </Target>
+</Project>

@@ -1,0 +1,142 @@
+<!--
+  CascadeNative.Runtime.win-x64, for every project that uses the package directly or through a kit.
+  MIT license, CascadeNative (HorsTheCode).
+
+  1. The files of the package are exact in the output and in the publish folder: every DLL and every resource
+     of OCCT (folder resources of the package) has the content of this version, and a file of an earlier version
+     that this one does not have is removed. NuGet and MSBuild put the DLLs there; cascadenative.sync.proj, beside
+     this file, puts the resources beside them and corrects what a comparison by size and time leaves wrong after
+     an upgrade or a downgrade. Its rules are in that file. The folder is the one of the DLLs:
+       - no RuntimeIdentifier: runtimes\win-x64\native\, with resources-<line>\ in it
+       - RuntimeIdentifier win-x64: the output folder itself
+     A project that receives no DLL (a class library) receives no resource and forwards none.
+     To leave the resources out: <CascadeNativeCopyResources>false</CascadeNativeCopyResources>.
+
+  2. A warning, never an error, when the project cannot load these win-x64 files. NuGet copies
+     runtimes/win-x64/native only for win-x64 and for a project without a RuntimeIdentifier. A project for
+     another architecture builds without them and fails only at run time, when Windows cannot load a kit
+     (error 126 or 193). This target says it at build time:
+       - RuntimeIdentifier set and not win-x64 (win-x86, win-arm64, linux-x64...)        -> CN0001
+       - no RuntimeIdentifier, PlatformTarget x86 or ARM64 (the process is not x64)       -> CN0001
+       - no RuntimeIdentifier, AnyCPU or x64: nothing; an AnyCPU program runs as x64 on x64 Windows.
+     It changes no property. To silence it: <NoWarn>$(NoWarn);CN0001</NoWarn>, or
+     <CascadeNativeCheckArchitecture>false</CascadeNativeCheckArchitecture>.
+
+  3. A warning when two owners want one file or one folder, because the program would silently run with files that
+     it did not ask for:
+       - CN0004: this project put its version into the folder, and since then another version of the package was put
+         there: two projects with two versions share one output or publish folder. The project remembers in its obj
+         folder what it did last, so an upgrade or a downgrade gives no warning, and the first build cannot see it.
+       - CN0005: another package has a native library of the same name. NuGet and .NET choose one without a word.
+-->
+<Project>
+  <!-- The output folder. A project that receives no DLL of the package has nothing to do. -->
+  <Target Name="_CascadeNativeBuild" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <_CascadeNativeDll Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' == 'CascadeNative.Runtime.win-x64'" />
+      <_CascadeNativeList Include="$(MSBuildThisFileDirectory)cascadenative-*.files.txt" Condition="'@(_CascadeNativeDll)' != ''" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_CascadeNativeFolder Condition="'%(_CascadeNativeDll.DestinationSubDirectory)' != ''">%(_CascadeNativeDll.DestinationSubDirectory)</_CascadeNativeFolder>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildThisFileDirectory)cascadenative.sync.proj" Targets="Sync" Condition="'@(_CascadeNativeDll)' != ''"
+             Properties="Folder=$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', '$(_CascadeNativeFolder)'));Resources=$(CascadeNativeCopyResources)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CascadeNativeFile" />
+    </MSBuild>
+    <!-- For "clean" and for MSBuild's own removal of outputs that a project no longer has. -->
+    <ItemGroup Condition="'@(_CascadeNativeDll)' != ''">
+      <FileWrites Include="@(_CascadeNativeFile->'$(OutDir)$(_CascadeNativeFolder)%(Path)')" />
+      <FileWrites Include="@(_CascadeNativeList->'$(OutDir)$(_CascadeNativeFolder)%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <!-- The marks of CN0004: a build with an older package, which does not know them, then removes them. Always: a class
+         library gets no DLL when it is built, and gets them when it is published. -->
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)cascadenative.build.txt;$(IntermediateOutputPath)cascadenative.publish.txt" />
+    </ItemGroup>
+  </Target>
+
+  <!-- CN0004, for the output folder and for the publish folder. "Before" is the version that the record of the folder
+       named when the files were made exact: from there, not read here, because another project may write it now. -->
+  <Target Name="_CascadeNativeBuildOwner" AfterTargets="_CascadeNativeBuild" Condition="'@(_CascadeNativeFile)' != ''">
+    <PropertyGroup>
+      <_CascadeNativeMark>$(IntermediateOutputPath)cascadenative.build.txt</_CascadeNativeMark>
+      <_CascadeNativeNow>@(_CascadeNativeFile->'%(Version)|%(Folder)'->Distinct())</_CascadeNativeNow>
+      <_CascadeNativeBefore>@(_CascadeNativeFile->'%(Before)'->Distinct())</_CascadeNativeBefore>
+      <_CascadeNativeVersion>@(_CascadeNativeFile->'%(Version)'->Distinct())</_CascadeNativeVersion>
+      <_CascadeNativeLast></_CascadeNativeLast>
+      <_CascadeNativeLast Condition="Exists('$(_CascadeNativeMark)')">$([System.IO.File]::ReadAllText('$(_CascadeNativeMark)').Trim())</_CascadeNativeLast>
+    </PropertyGroup>
+    <Warning Code="CN0004" Condition="'$(_CascadeNativeLast)' == '$(_CascadeNativeNow)' and '$(_CascadeNativeBefore)' != '' and '$(_CascadeNativeBefore)' != '$(_CascadeNativeVersion)'"
+             Text="Another project put CascadeNative.Runtime.win-x64 $(_CascadeNativeBefore) into the output folder of this one, which uses $(_CascadeNativeVersion). One folder can have one version only: the project that is built last decides, and the other program runs with a version that it did not ask for. Use the same version in both, or two folders." />
+    <WriteLinesToFile File="$(_CascadeNativeMark)" Lines="$(_CascadeNativeNow)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <Target Name="_CascadeNativePublishOwner" AfterTargets="_CascadeNativePublish" Condition="'@(_CascadeNativePublished)' != ''">
+    <PropertyGroup>
+      <_CascadeNativeMark>$(IntermediateOutputPath)cascadenative.publish.txt</_CascadeNativeMark>
+      <_CascadeNativeNow>@(_CascadeNativePublished->'%(Version)|%(Folder)'->Distinct())</_CascadeNativeNow>
+      <_CascadeNativeBefore>@(_CascadeNativePublished->'%(Before)'->Distinct())</_CascadeNativeBefore>
+      <_CascadeNativeVersion>@(_CascadeNativePublished->'%(Version)'->Distinct())</_CascadeNativeVersion>
+      <_CascadeNativeLast></_CascadeNativeLast>
+      <_CascadeNativeLast Condition="Exists('$(_CascadeNativeMark)')">$([System.IO.File]::ReadAllText('$(_CascadeNativeMark)').Trim())</_CascadeNativeLast>
+    </PropertyGroup>
+    <Warning Code="CN0004" Condition="'$(_CascadeNativeLast)' == '$(_CascadeNativeNow)' and '$(_CascadeNativeBefore)' != '' and '$(_CascadeNativeBefore)' != '$(_CascadeNativeVersion)'"
+             Text="Another project put CascadeNative.Runtime.win-x64 $(_CascadeNativeBefore) into the publish folder of this one, which uses $(_CascadeNativeVersion). One folder can have one version only: the project that is published last decides, and the other program runs with a version that it did not ask for. Use the same version in both, or two folders." />
+    <WriteLinesToFile File="$(_CascadeNativeMark)" Lines="$(_CascadeNativeNow)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <!-- CN0005, before the .NET SDK removes the loser of the conflict from its lists. The files of this package win in
+       the end, because the folder is made exact after the copy; the other package may have needed its own. -->
+  <Target Name="_CascadeNativeSameName" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_CascadeNativeAsset Include="@(NativeCopyLocalItems)" />
+      <_CascadeNativeAsset Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == 'win-x64' or '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == 'win' or '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == ''" />
+      <_CascadeNativeOwnName Include="@(_CascadeNativeAsset->'%(Filename)%(Extension)')" Condition="'%(_CascadeNativeAsset.NuGetPackageId)' == 'CascadeNative.Runtime.win-x64'" />
+      <_CascadeNativeOtherName Include="@(_CascadeNativeAsset->'%(Filename)%(Extension)')" Condition="'%(_CascadeNativeAsset.NuGetPackageId)' != 'CascadeNative.Runtime.win-x64'" />
+      <_CascadeNativeNoClash Include="@(_CascadeNativeOtherName)" Exclude="@(_CascadeNativeOwnName)" />
+      <_CascadeNativeClash Include="@(_CascadeNativeOtherName)" Exclude="@(_CascadeNativeNoClash)" />
+    </ItemGroup>
+    <Warning Code="CN0005" Condition="'@(_CascadeNativeClash)' != ''"
+             Text="The package %(_CascadeNativeClash.NuGetPackageId) %(_CascadeNativeClash.NuGetPackageVersion) also has @(_CascadeNativeClash, ', '). The output gets the file of CascadeNative.Runtime.win-x64. If the other package needs its own, the two cannot be in one program; if it only has a copy of OCCT, it should depend on CascadeNative.Runtime.win-x64 instead." />
+  </Target>
+
+  <!-- The publish folder, from the list of the .NET SDK, which also has the DLLs for a published class library. -->
+  <Target Name="_CascadeNativePublishList" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_CascadeNativePublishDll Include="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.NuGetPackageId)' == 'CascadeNative.Runtime.win-x64'" />
+      <_CascadeNativePublishRecord Include="$(MSBuildThisFileDirectory)cascadenative-*.files.txt" Condition="'@(_CascadeNativePublishDll)' != ''" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(_CascadeNativePublishDll)' != ''">
+      <_CascadeNativePublishFolder>$([System.IO.Path]::GetDirectoryName('%(_CascadeNativePublishDll.RelativePath)'))</_CascadeNativePublishFolder>
+      <_CascadeNativePublishFolder Condition="'$(_CascadeNativePublishFolder)' != ''">$(_CascadeNativePublishFolder)\</_CascadeNativePublishFolder>
+      <_CascadeNativeBundled Condition="'$(PublishSingleFile)' == 'true' and ('$(IncludeNativeLibrariesForSelfExtract)' == 'true' or '$(IncludeAllContentForSelfExtract)' == 'true')">true</_CascadeNativeBundled>
+      <_CascadeNativePublishTo>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)', '$(_CascadeNativePublishFolder)'))</_CascadeNativePublishTo>
+      <!-- Asked before the copy: a folder without a record gets that of the package from the .NET SDK. -->
+      <_CascadeNativePublishNew Condition="!Exists('$(_CascadeNativePublishTo)%(_CascadeNativePublishRecord.Filename)%(_CascadeNativePublishRecord.Extension)')">true</_CascadeNativePublishNew>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildThisFileDirectory)cascadenative.sync.proj" Targets="Files" Properties="Resources=$(CascadeNativeCopyResources)" Condition="'@(_CascadeNativePublishDll)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_CascadeNativePublishFile" />
+    </MSBuild>
+    <ItemGroup Condition="'@(_CascadeNativePublishDll)' != ''">
+      <ResolvedFileToPublish Include="@(_CascadeNativePublishFile)" Condition="'%(_CascadeNativePublishFile.Kind)' == 'resource'" RelativePath="$(_CascadeNativePublishFolder)%(_CascadeNativePublishFile.Path)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="@(_CascadeNativePublishRecord)" RelativePath="$(_CascadeNativePublishFolder)%(_CascadeNativePublishRecord.Filename)%(_CascadeNativePublishRecord.Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+  <!-- After the copy of the .NET SDK, which compares size and time only. That copy does not replace the record of the
+       version that was published here last: the record is written at publish time, so it is newer than the package. -->
+  <Target Name="_CascadeNativePublish" AfterTargets="CopyFilesToPublishDirectory" Condition="'$(_CascadeNativePublishTo)' != ''">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)cascadenative.sync.proj" Targets="Sync" Properties="Folder=$(_CascadeNativePublishTo);Resources=$(CascadeNativeCopyResources);Bundled=$(_CascadeNativeBundled);NoRecord=$(_CascadeNativePublishNew)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CascadeNativePublished" />
+    </MSBuild>
+  </Target>
+
+  <Target Name="CascadeNativeCheckArchitecture" BeforeTargets="ResolvePackageAssets;Build" Condition="'$(CascadeNativeCheckArchitecture)' != 'false'">
+    <PropertyGroup>
+      <_CascadeNativeWrongRid Condition="'$(RuntimeIdentifier)' != '' and '$(RuntimeIdentifier)' != 'win-x64'">true</_CascadeNativeWrongRid>
+      <_CascadeNativeWrongPlatform Condition="'$(RuntimeIdentifier)' == '' and ('$(PlatformTarget)' == 'x86' or '$(PlatformTarget)' == 'ARM64' or '$(PlatformTarget)' == 'arm64')">true</_CascadeNativeWrongPlatform>
+    </PropertyGroup>
+    <Warning Code="CN0001" Condition="'$(_CascadeNativeWrongRid)' == 'true'"
+             Text="CascadeNative.Runtime.win-x64 has native files for win-x64 only; this project is built for '$(RuntimeIdentifier)', so the OCCT libraries will not be in its output and its kits cannot load." />
+    <Warning Code="CN0001" Condition="'$(_CascadeNativeWrongPlatform)' == 'true'"
+             Text="CascadeNative.Runtime.win-x64 has native files for win-x64 only; this project runs as '$(PlatformTarget)', so its kits cannot load the x64 OCCT libraries." />
+  </Target>
+</Project>

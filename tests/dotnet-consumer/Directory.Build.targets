@@ -1,0 +1,17 @@
+<!--
+  The values of the configuration under test, given by scripts/validate.ps1 to every build:
+    CnSuffix     the suffix of the DLLs, for example -cn802
+    CnOcct       the OCCT version, for example 8.0.2
+  They become the constants CnTest.CnValues.Suffix and CnTest.CnValues.Occt of each assembly. No default:
+  a test that does not know what it tests must not build.
+-->
+<Project>
+  <Target Name="CnWriteValues" BeforeTargets="CoreCompile">
+    <Error Condition="'$(CnSuffix)' == '' or '$(CnOcct)' == ''" Text="CnSuffix and CnOcct must be given: -p:CnSuffix=-cn802 -p:CnOcct=8.0.2" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)CnValues.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="namespace CnTest%3B internal static class CnValues { public const string Suffix = &quot;$(CnSuffix)&quot;%3B public const string Occt = &quot;$(CnOcct)&quot;%3B }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)CnValues.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,58 @@
+# Sends the two approved packages of a GitHub release to nuget.org. Started by hand, only in the public repository, and it
+# waits for a person in the environment "nuget" (required reviewers). No stored key: nuget.org gives a short-lived one
+# for this workflow (trusted publishing, OpenID Connect). It builds and changes nothing: the files are those that
+# scripts/publish-check.ps1 accepted, found again by the SHA-256 of their release.json. docs/RELEASING.md.
+name: publish to nuget.org
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, for example 8.0.2.1 (the release has the tag v<version>)
+        required: true
+      release_json_sha256:
+        description: SHA-256 of the approved release.json, from the maintainer
+        required: true
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'CascadeNative/CascadeNative' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025-vs2026
+    environment: nuget
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: The files of the release, exactly the approved ones
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          EXPECTED: ${{ inputs.release_json_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -cnotmatch '^\d+\.\d+\.\d+\.\d+(-(preview|rc)\.\d+)?$') { throw 'not a version of CascadeNative' }
+          gh release download "v$env:VERSION" --repo $env:GITHUB_REPOSITORY --dir files
+          if ($LASTEXITCODE -ne 0) { throw 'no such release' }
+          if ((Get-FileHash files\release.json -Algorithm SHA256).Hash -ne $env:EXPECTED) { throw 'release.json is not the approved one' }
+          $record = Get-Content files\release.json -Raw | ConvertFrom-Json
+          if ($record.version -cne $env:VERSION) { throw 'release.json is of another version' }
+          foreach ($file in $record.files) { if ((Get-FileHash "files\$($file.name)" -Algorithm SHA256).Hash -ne $file.sha256) { throw "$($file.name) is not the approved file" } }
+          foreach ($id in 'CascadeNative.Runtime.win-x64', 'CascadeNative.SDK.win-x64') { if (@($record.files.name) -cnotcontains "$id.$env:VERSION.nupkg") { throw "release.json does not list $id" } }
+          if (@($record.files.name) -cnotcontains "cascadenative-$env:VERSION-sources.zip") { throw 'the source code is not in the release' }
+      - name: A short-lived key from nuget.org
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Push, the Runtime first
+        shell: powershell
+        env:
+          NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          foreach ($id in 'CascadeNative.Runtime.win-x64', 'CascadeNative.SDK.win-x64') {
+            dotnet nuget push "files\$id.$env:VERSION.nupkg" --api-key $env:NUGET_KEY --source https://api.nuget.org/v3/index.json
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }

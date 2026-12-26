@@ -1,0 +1,22 @@
+<!--
+  dotnet pack KitA.csproj -p:Version=<version> -p:KitNative=<cn-kit-a.dll> [-p:RuntimeMinimum=<version>]
+  The package has its own native library and depends on the Runtime package with a range of the ABI line.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackageId>CnTest.KitA</PackageId>
+    <RootNamespace>CnTest</RootNamespace>
+    <RuntimeMinimum Condition="'$(RuntimeMinimum)' == ''">$(CnVersion)</RuntimeMinimum>
+    <!-- The end of the ABI line: docs/COMPATIBILITY.md. -->
+    <CnLineEnd>$(CnOcct).100</CnLineEnd>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\NativeLoader.cs" Link="NativeLoader.cs" />
+    <PackageReference Include="CascadeNative.Runtime.win-x64" Version="[$(RuntimeMinimum), $(CnLineEnd))" />
+    <None Include="$(KitNative)" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false" />
+  </ItemGroup>
+  <Target Name="CnRequireNative" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('$(KitNative)')" Text="KitNative must name cn-kit-a.dll: '$(KitNative)'" />
+  </Target>
+</Project>

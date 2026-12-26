@@ -1,0 +1,11 @@
+<!-- dotnet pack KitC.csproj -p:Version=<version>: a kit of another ABI line (fake OCCT 9.9.9), for E6. No native file. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackageId>CnTest.KitC</PackageId>
+    <RootNamespace>CnTest</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CascadeNative.Runtime.win-x64" Version="[9.9.9.1-test, 9.9.9.100)" />
+  </ItemGroup>
+</Project>

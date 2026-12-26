@@ -1,0 +1,21 @@
+{
+  "$comment": "The public identity of the project, in one place. Packaging and documents read it. An empty value is not known yet: it is left out of the packages, never invented.",
+  "name": "CascadeNative",
+  "authors": "HorsTheCode",
+  "publisher": "HorsTheCode",
+  "maintainer": "HorsTheCode",
+  "contact": "horsthecode@gmail.com",
+  "company": "",
+  "repositoryUrl": "https://github.com/CascadeNative/CascadeNative",
+  "projectUrl": "https://github.com/CascadeNative/CascadeNative",
+  "issuesUrl": "https://github.com/CascadeNative/CascadeNative/issues",
+  "license": "MIT for the project's own scripts, tests and packaging files; every third-party component keeps its own license (see THIRD-PARTY-NOTICES.md)",
+  "statement": "CascadeNative is an independent project. It is not an official product of Open CASCADE and does not imply affiliation with or endorsement by Open CASCADE.",
+  "packageIdPrefix": "CascadeNative",
+  "packages": {
+    "runtime": "CascadeNative.Runtime.win-x64",
+    "sdk": "CascadeNative.SDK.win-x64"
+  },
+  "defaultConfig": "occt-8.0.2",
+  "testPackagePrefix": "CnTest"
+}

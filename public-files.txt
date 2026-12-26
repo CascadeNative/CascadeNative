@@ -1,0 +1,23 @@
+# The files of this project that are public: the sources archive of a release and the future public repository get these
+# files and no other. scripts/export-public.ps1 reads this list; a file that no line names stays here.
+# One pattern for each line, with "/". "*" is a part of a name, "**" any folders. "<path> = <other file>": the public
+# copy of <path> gets the content of <other file>.
+.gitattributes
+.gitignore
+.github/**
+CHANGELOG.md
+CONTRIBUTING.md
+LICENSE
+README.md
+SECURITY.md
+THIRD-PARTY-NOTICES.md
+project.json
+public-files.txt
+configs/**
+docs/*.md
+packaging/**
+releases/README.md
+scripts/*.ps1
+tests/**
+# The README of the port is hashed by vcpkg: a change of it here would build OCCT again for nothing.
+configs/occt-8.0.2/ports/opencascade/README.md = packaging/public/port-README.md

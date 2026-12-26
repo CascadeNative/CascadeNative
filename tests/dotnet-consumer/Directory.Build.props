@@ -1,0 +1,12 @@
+<!-- Common to the fake kits and the program of E5 and E6. Never published. -->
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Authors>CascadeNative tests</Authors>
+    <Description>A fake kit for the tests of CascadeNative. Never published.</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

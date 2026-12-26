@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "opencascade",
+  "version": "8.0.2",
+  "description": "Open CASCADE Technology 8.0.2, built for CascadeNative: shared libraries named *-cn802.dll, C++20, exceptions enabled in Release, every toolkit except TKOpenGles, TKIVtk and Draw, with FreeType, RapidJSON and Draco. See README.md.",
+  "homepage": "https://github.com/Open-Cascade-SAS/OCCT",
+  "license": "LGPL-2.1-only WITH OCCT-exception-1.0",
+  "supports": "(windows & x64 & !uwp) | (linux & x64) | (osx & arm64)",
+  "dependencies": [
+    {
+      "name": "fontconfig",
+      "platform": "linux"
+    },
+    {
+      "name": "freetype",
+      "default-features": false
+    },
+    "draco",
+    "rapidjson",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    }
+  ]
+}

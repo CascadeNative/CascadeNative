@@ -1,0 +1,263 @@
+{
+  "$comment": "Third-party code inside the source code of the components: one source for THIRD-PARTY-NOTICES.md, sbom.cdx.json and tests/origin-check.ps1. files: patterns in the source archive. text and proof: the file of licenses/ with the full notice, and a text that it must have. The licence of each entry was read in the file named; it is not a legal review: docs/LEGAL-REVIEW.md. configs (optional): the only configurations that have it, for code that an OCCT version added or removed.",
+  "components": [
+    {
+      "name": "delabella",
+      "inside": "occt",
+      "license": "MIT",
+      "copyright": "2018 GUMIX - Marcin Sokalski",
+      "shipped": "TKMesh",
+      "files": [
+        "src/ModelingAlgorithms/TKMesh/BRepMesh/delabella.*"
+      ],
+      "text": "embedded.txt",
+      "proof": "DELABELLA"
+    },
+    {
+      "name": "DejaVu Sans (Basic Latin subset)",
+      "inside": "occt",
+      "license": "Bitstream-Vera",
+      "copyright": "2003 Bitstream, Inc.; DejaVu changes in the public domain",
+      "shipped": "TKService",
+      "files": [
+        "src/Visualization/TKService/Font/Font_DejavuSans_Latin_woff.pxx"
+      ],
+      "text": "embedded.txt",
+      "proof": "Bitstream"
+    },
+    {
+      "name": "Halton sampler",
+      "inside": "occt",
+      "license": "MIT",
+      "copyright": "2012 Leonhard Gruenschloss",
+      "shipped": "TKOpenGl, headers",
+      "files": [
+        "src/Visualization/TKOpenGl/OpenGl/OpenGl_HaltonSampler.hxx"
+      ],
+      "text": "embedded.txt",
+      "proof": "Gruenschloss"
+    },
+    {
+      "name": "Khronos OpenGL headers",
+      "inside": "occt",
+      "license": "MIT",
+      "copyright": "The Khronos Group Inc.",
+      "shipped": "TKOpenGl, headers",
+      "files": [
+        "src/Visualization/TKOpenGl/OpenGl/OpenGl_glext.h",
+        "src/Visualization/TKOpenGl/OpenGl/OpenGl_khrplatform.h"
+      ],
+      "text": "embedded.txt",
+      "proof": "Khronos"
+    },
+    {
+      "name": "FlexLexer and flex scanners",
+      "inside": "occt",
+      "license": "BSD-3-Clause-flex",
+      "copyright": "The Regents of the University of California",
+      "shipped": "header FlexLexer.h, TKDESTEP, TKExpress",
+      "files": [
+        "src/FoundationClasses/TKernel/FlexLexer/FlexLexer.h",
+        "src/DataExchange/TKDESTEP/StepFile/lex.step.cxx",
+        "src/ModelingAlgorithms/TKExpress/ExprIntrp/lex.ExprIntrp.c"
+      ],
+      "text": "embedded.txt",
+      "proof": "Regents"
+    },
+    {
+      "name": "Unicode ConvertUTF (portions)",
+      "inside": "occt",
+      "license": "LicenseRef-Unicode-V3-as-in-embedded.txt",
+      "copyright": "1991 Unicode, Inc.",
+      "shipped": "TKernel, headers",
+      "files": [
+        "src/FoundationClasses/TKernel/NCollection/NCollection_UtfIterator.lxx"
+      ],
+      "text": "embedded.txt",
+      "proof": "Unicode, Inc."
+    },
+    {
+      "name": "strtod (David M. Gay)",
+      "inside": "occt",
+      "license": "dtoa",
+      "copyright": "1991, 2000, 2001 Lucent Technologies",
+      "shipped": "TKernel",
+      "files": [
+        "src/FoundationClasses/TKernel/Standard/Standard_Strtod.cxx"
+      ],
+      "text": "embedded.txt",
+      "proof": "Lucent Technologies"
+    },
+    {
+      "name": "Bison parser skeletons",
+      "inside": "occt",
+      "license": "GPL-3.0-or-later WITH Bison-exception-2.2",
+      "copyright": "Free Software Foundation, Inc.",
+      "shipped": "TKDESTEP, TKExpress",
+      "files": [
+        "src/DataExchange/TKDESTEP/StepFile/step.tab.*",
+        "src/ModelingAlgorithms/TKExpress/ExprIntrp/ExprIntrp.tab.*"
+      ],
+      "text": "embedded.txt",
+      "proof": "version 2.2 of Bison"
+    },
+    {
+      "name": "TObj and Message, original implementation",
+      "inside": "occt",
+      "license": "LGPL-2.1-only WITH OCCT-exception-1.0",
+      "copyright": "RINA S.p.A.",
+      "shipped": "TKTObj, TKBinTObj, TKXmlTObj, TKernel, headers",
+      "files": [],
+      "text": "embedded.txt",
+      "proof": "RINA S.p.A",
+      "holder": "RINA S\\.p\\.A"
+    },
+    {
+      "name": "BDF and PCF drivers, hash table",
+      "inside": "freetype",
+      "license": "MIT",
+      "copyright": "Francesco Zappa Nardelli; Computing Research Labs, New Mexico State University",
+      "shipped": "freetype",
+      "files": [
+        "src/bdf/*",
+        "src/pcf/*",
+        "src/base/fthash.c",
+        "include/freetype/internal/fthash.h"
+      ],
+      "text": "freetype-embedded.txt",
+      "proof": "New Mexico State University"
+    },
+    {
+      "name": "PCF bitmap functions",
+      "inside": "freetype",
+      "license": "MIT-open-group",
+      "copyright": "1990, 1994, 1998 The Open Group",
+      "shipped": "freetype",
+      "files": [
+        "src/pcf/pcfutil.c"
+      ],
+      "text": "freetype-embedded.txt",
+      "proof": "The Open Group"
+    },
+    {
+      "name": "zlib",
+      "inside": "freetype",
+      "license": "Zlib",
+      "copyright": "1995-2024 Jean-loup Gailly and Mark Adler",
+      "shipped": "freetype",
+      "files": [
+        "src/gzip/*"
+      ],
+      "text": "freetype-embedded.txt",
+      "proof": "Jean-loup Gailly"
+    },
+    {
+      "name": "HarfBuzz declarations",
+      "inside": "freetype",
+      "license": "MIT-Modern-Variant",
+      "copyright": "Red Hat, Inc.; Google, Inc.",
+      "shipped": "freetype",
+      "files": [
+        "src/autofit/ft-hb*",
+        "src/autofit/hb-script-list.h"
+      ],
+      "text": "freetype-embedded.txt",
+      "proof": "Red Hat, Inc."
+    },
+    {
+      "name": "msinttypes",
+      "inside": "rapidjson",
+      "license": "BSD-3-Clause",
+      "copyright": "2006-2013 Alexander Chemeris",
+      "shipped": "SDK, third-party/include/rapidjson/msinttypes",
+      "files": [
+        "include/rapidjson/msinttypes/*"
+      ],
+      "text": "rapidjson.txt",
+      "proof": "Alexander Chemeris"
+    },
+    {
+      "name": "MD5 (Alexander Peslyak)",
+      "inside": "freetype",
+      "license": "LicenseRef-Public-Domain-as-in-freetype-embedded.txt",
+      "copyright": "no copyright claimed; 2001 Alexander Peslyak",
+      "shipped": "source archive only (a debug build of FreeType compiles it)",
+      "files": [
+        "src/base/md5.c",
+        "src/base/md5.h"
+      ],
+      "text": "freetype-embedded.txt",
+      "proof": "Alexander Peslyak"
+    },
+    {
+      "name": "MurmurHash3",
+      "inside": "freetype",
+      "license": "LicenseRef-Public-Domain-as-in-freetype-embedded.txt",
+      "copyright": "no copyright claimed; Austin Appleby",
+      "shipped": "freetype",
+      "files": [
+        "src/sfnt/sfdriver.c"
+      ],
+      "text": "freetype-embedded.txt",
+      "proof": "MurmurHash3"
+    }
+  ],
+  "review": [
+    {
+      "name": "Quaternion from Euler angles",
+      "inside": "occt",
+      "files": [
+        "src/FoundationClasses/TKMath/gp/gp_Quaternion.cxx"
+      ],
+      "question": "The file names an algorithm of Ken Shoemake in Graphics Gems IV. Is it only the algorithm, or code of the book, and under which terms?"
+    },
+    {
+      "name": "Numerical routines (roots, minima, linear systems)",
+      "inside": "occt",
+      "files": [
+        "src/FoundationClasses/TKMath/math/math_BracketedRoot.*",
+        "src/FoundationClasses/TKMath/math/math_BissecNewton.*",
+        "src/FoundationClasses/TKMath/math/math_BracketMinimum.*",
+        "src/FoundationClasses/TKMath/math/math_BrentMinimum.*",
+        "src/FoundationClasses/TKMath/math/math_Powell.*",
+        "src/FoundationClasses/TKMath/math/math_FRPR.*",
+        "src/FoundationClasses/TKMath/math/math_BFGS.*",
+        "src/FoundationClasses/TKMath/math/math_Recipes.*"
+      ],
+      "question": "math_BracketedRoot.cxx names Numerical Recipes in C, p. 269; the others name no source and are like the routines of that book. Its terms are restrictive: is this code an own implementation of the methods?"
+    },
+    {
+      "name": "Articulations of a graph",
+      "inside": "occt",
+      "files": [
+        "src/DataExchange/TKXSBase/IFGraph/IFGraph_Articulations.*"
+      ],
+      "question": "The file names an algorithm of Sedgewick, p. 392. Is it an own implementation?"
+    },
+    {
+      "name": "Hash functions and random numbers",
+      "inside": "occt",
+      "files": [
+        "src/FoundationClasses/TKernel/Standard/Standard_HashUtils.*",
+        "src/FoundationClasses/TKMath/math/math_BullardGenerator.hxx"
+      ],
+      "question": "The file names MurmurHash and FNV, both published in the public domain. Confirm the origin of the code. math_BullardGenerator.hxx names Ian C. Bullard and no terms."
+    },
+    {
+      "name": "Textures",
+      "inside": "occt",
+      "files": [
+        "resources/Textures/*"
+      ],
+      "question": "SGI .rgb images without a notice of an author. OCCT distributes them under its license; confirm that this is enough."
+    },
+    {
+      "name": "Rotation part of a transformation",
+      "inside": "occt",
+      "files": [
+        "src/FoundationClasses/TKMath/gp/gp_Trsf.cxx"
+      ],
+      "question": "The file names an algorithm of the Mathematical Handbook of Korn. Is it an own implementation?"
+    }
+  ]
+}

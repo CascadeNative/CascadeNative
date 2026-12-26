@@ -1,0 +1,13 @@
+{
+  "name": "cascadenative",
+  "version-string": "8.0.2.1",
+  "dependencies": [
+    { "name": "freetype", "default-features": false },
+    "opencascade"
+  ],
+  "overrides": [
+    { "name": "freetype", "version": "2.15.0" },
+    { "name": "rapidjson", "version": "2025-02-26", "port-version": 1 },
+    { "name": "draco", "version": "1.5.9", "port-version": 0 }
+  ]
+}

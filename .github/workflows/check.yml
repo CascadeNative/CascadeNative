@@ -1,0 +1,43 @@
+# Quick checks of every change: the scripts and their negative tests, version changes with fake packages, a second OCCT
+# configuration. Compiles no OCCT, publishes nothing, needs no secret.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: public files
+            run: scripts\export-public.ps1 -Check
+          - name: self-test
+            run: tests\self-test.ps1 -Work "$env:RUNNER_TEMP\st"
+          - name: version changes, one program and a library
+            run: tests\migration.ps1 -Work "$env:RUNNER_TEMP\m" -Parallel 4 -Only direct,library
+          - name: version changes, a solution
+            run: tests\migration.ps1 -Work "$env:RUNNER_TEMP\m" -Parallel 4 -Only solution
+          - name: version changes, shared folders and faults
+            run: tests\migration.ps1 -Work "$env:RUNNER_TEMP\m" -Parallel 4 -Only shared,faults
+          - name: several OCCT versions
+            run: tests\new-version.ps1 -Work "$env:RUNNER_TEMP\nv"
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ${{ matrix.name }}
+        shell: powershell
+        run: |
+          ${{ matrix.run }}
+          exit $LASTEXITCODE

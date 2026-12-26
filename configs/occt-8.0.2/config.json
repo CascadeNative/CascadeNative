@@ -1,0 +1,44 @@
+{
+  "$comment": "One configuration = one ABI line of CascadeNative. The vcpkg files beside this file are its build recipe. See docs/ADDING-OCCT-VERSION.md.",
+  "name": "occt-8.0.2",
+  "status": "active",
+  "occt": "8.0.2",
+  "changedOn": "2026-12-25",
+  "abiLine": "cn802",
+  "rid": "win-x64",
+  "triplet": "x64-windows-cascadenative",
+  "windowsSdk": "10.0.26100.0",
+  "vcpkgTool": "2026-11-30",
+  "abiKey": "966d449786b18b6fe3ffb666de5231712cec5f8bef703c73b8bdeecf30b95881",
+  "libraries": {
+    "count": 53,
+    "static": [ "draco" ],
+    "notBuilt": {
+      "TKOpenGles": "needs EGL and OpenGL ES (for example ANGLE)",
+      "TKIVtk": "needs VTK",
+      "TKDraw and the other Draw toolkits": "the Tcl/Tk test harness of OCCT, not a library for applications"
+    }
+  },
+  "sdk": {
+    "extraHeaders": [ "src/ModelingData/TKGeomBase/GeomBndLib/GeomBndLib_InfiniteHelpers.pxx" ]
+  },
+  "resources": {
+    "shipped": [ "BOPAlgo", "SHMessage", "Shaders", "StdResource", "TObj", "Textures", "UnitsAPI", "XSMessage", "XSTEPResource", "XmlOcafResource" ],
+    "notShipped": {
+      "DrawResources": "only for Draw, which is not built",
+      "XRResources": "only for OpenVR, which is not built"
+    }
+  },
+  "baselines": {
+    "reference": {
+      "addedHeaders": [ "OpenGl_*", "MeshVS_*", "D3DHost_*" ],
+      "addedMacros": [ "HAVE_OPENGL_EXT", "HAVE_D3D", "HAVE_DRACO" ],
+      "addedImports": [ "TKDEGLTF:api-ms-win-crt-convert-l1-1-0.dll" ]
+    },
+    "m1": {
+      "addedHeaders": [ "MeshVS_*", "D3DHost_*" ],
+      "addedMacros": [ "HAVE_D3D", "HAVE_DRACO" ],
+      "addedImports": [ "TKDEGLTF:api-ms-win-crt-convert-l1-1-0.dll" ]
+    }
+  }
+}

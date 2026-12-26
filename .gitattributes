@@ -1,0 +1,2 @@
+# vcpkg hashes the bytes of the port and of the triplet: another line ending is another build.
+* text=auto eol=lf

@@ -1,0 +1,18 @@
+<!--
+  Only a way to run NuGet's own pack on a .nuspec file. scripts/pack.ps1 copies it to a work folder and gives
+  NuspecFile, NuspecBasePath, the values of the .nuspec and the output folder. Nothing is compiled.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoBuild>true</NoBuild>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- NU5100 says that a DLL outside lib/ is not a .NET reference: right, they are native. -->
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+    <NuspecProperties>version=$(CnVersion);occt=$(CnOcct);suffix=$(CnSuffix);authors=$(CnAuthors);statement=$(CnStatement)</NuspecProperties>
+    <!-- The same metadata file name in every package: no random part. pack.ps1 then fixes the time stamps. -->
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>
