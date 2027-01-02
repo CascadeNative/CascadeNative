@@ -5,7 +5,7 @@ CascadeNative is an independent software project maintained by HorsTheCode.
 ## The version number
 
 ```
-8.0.2.1-preview.5
+8.0.2.1-preview.6
 │ │ │ │ └──────── label: none (stable), -rc.N or -preview.N
 │ │ │ └────────── revision of CascadeNative for this OCCT version
 └─┴─┴──────────── the OCCT version, unchanged
@@ -18,7 +18,7 @@ CascadeNative is an independent software project maintained by HorsTheCode.
 | `8.0.3.1` to `8.0.3.99` | `cn803` | `-cn803` | `[8.0.3.N, 8.0.3.100)` |
 
 The Runtime and the SDK of one build always have the same version. While only previews exist, a kit writes the preview
-as the minimum, `[8.0.2.1-preview.5, 8.0.2.100)`: `[8.0.2.1, ...)` leaves the previews of `8.0.2.1` out.
+as the minimum, `[8.0.2.1-preview.6, 8.0.2.100)`: `[8.0.2.1, ...)` leaves the previews of `8.0.2.1` out.
 
 ## What changes the version
 
@@ -40,7 +40,7 @@ make two builds look the same.
 | `-rc.N` | release candidate: no known blocking problem; only fixes follow | nuget.org, after approval |
 | none | stable | nuget.org, after approval |
 
-A version goes preview → rc → stable. Each step is a new build only when something changed; otherwise the
+A version goes preview → stable, or preview → rc → stable: a release candidate is possible, not required. Each step is a new build only when something changed; otherwise the
 same binaries are packed again with the new version. The packages are then new files: they need the whole validation
 from E0 (no compilation), because the version is part of the time stamps, the documents and the list of the files.
 

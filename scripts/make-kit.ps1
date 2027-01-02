@@ -14,7 +14,7 @@
     are tests of the candidate itself. candidate.txt says which case it is. A folder that does not exist is ignored.
 
 .EXAMPLE
-    .\scripts\make-kit.ps1 -Config occt-8.0.2 -Build ci -Version 8.0.2.1-preview.5 -Vcpkg <vcpkg>
+    .\scripts\make-kit.ps1 -Config occt-8.0.2 -Build ci -Version 8.0.2.1-preview.6 -Vcpkg <vcpkg>
 #>
 param([string]$Config, [Parameter(Mandatory = $true)][string]$Build, [Parameter(Mandatory = $true)][string]$Version, [Parameter(Mandatory = $true)][string]$Vcpkg, [string]$Candidate)
 $ErrorActionPreference = 'Stop'

@@ -107,6 +107,13 @@ function Get-PortRequest([string]$Name, [string]$Portfile) {
     Invoke-Tool cmake "-DPORTFILE=$Portfile", "-DOUTPUT=$Work\port-$Name.txt", "-DWORK=$Work\port-$Name", '-P', "$PSScriptRoot\port-options.cmake" | Out-Null
     Get-Content "$Work\port-$Name.txt" | Sort-Object
 }
+# 'requests' was missing there once: a case that only the release runs finds a defect late.
+Test 'the workflow of every change runs every case of the migration test' {
+    $cases = [regex]::Matches([regex]::Match([IO.File]::ReadAllText("$root\tests\migration.ps1"), '\[string\[\]\]\$Only = @\(([^)]*)\)').Groups[1].Value, '[a-z]+') | ForEach-Object Value
+    $ran = [regex]::Matches([IO.File]::ReadAllText("$root\.github\workflows\check.yml"), 'migration\.ps1 .*-Only ([a-z,]+)') | ForEach-Object { $_.Groups[1].Value -split ',' }
+    Assert ($cases.Count -ge 6) "only $($cases.Count) cases found in migration.ps1"
+    Assert (-not (Compare-Object @($cases) @($ran))) "migration.ps1 has: $($cases -join ', '); check.yml runs: $($ran -join ', ')"
+}
 Test 'the port asks for exactly what the configuration records' {
     # build-request.txt is reviewed with every change of the port: options, toolkits, patches.
     $new = @(Get-PortRequest 'recorded' "$configFolder\ports\opencascade\portfile.cmake")

@@ -12,7 +12,7 @@ on:
         default: occt-8.0.2
         required: true
       version:
-        description: Version of the packages, for example 8.0.2.1-preview.5
+        description: Version of the packages, for example 8.0.2.1-preview.6
         required: true
       compiled_run:
         description: Empty compiles OCCT. The number of an earlier run of this workflow uses what that run compiled

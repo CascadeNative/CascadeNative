@@ -3,6 +3,20 @@
 CascadeNative is an independent software project maintained by HorsTheCode. Versions:
 [docs/VERSIONING.md](docs/VERSIONING.md).
 
+## 8.0.2.1-preview.6 (2027-01-01)
+
+The same 53 DLLs and the same resources as `8.0.2.1-preview.5`; no OCCT was compiled for it. The build targets of the Runtime
+package, their tests and the documents change. A kit that was built with the SDK of `preview.5` needs no new build.
+
+- **Fixed: a parallel build of a solution could fail with `CN0007`, or give the warning `CN0006`.** When two projects asked for
+  the same program at the same time, the second request could pass the step of the package while it was still working, and
+  MSBuild deleted the resources as old files. Every request now waits for the step. The same order is corrected for
+  `publish`, where resources could be missing from the publish folder without an error, and for `clean`, which could leave them.
+- `tests/migration.ps1` has the case `requests`, which makes this order happen every time. The workflow `check` runs it on every
+  change, and the self-test refuses a workflow that leaves out a case.
+- The documents say on which computers the DLLs were tested, that a release candidate is not a required step, and what is known
+  about the hash functions of OCCT ([docs/LEGAL-REVIEW.md](docs/LEGAL-REVIEW.md), point 4).
+
 ## 8.0.2.1-preview.5 (2026-12-26, first public version)
 
 On nuget.org and as a [GitHub release](https://github.com/CascadeNative/CascadeNative/releases/tag/v8.0.2.1-preview.5).

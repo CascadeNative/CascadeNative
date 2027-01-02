@@ -65,7 +65,7 @@ the release repeats it. A release may use restored binaries, but it never calls 
 
 ## Releasing a version
 
-1. **Choose the version** by [VERSIONING.md](VERSIONING.md), for example `8.0.2.1-preview.5`.
+1. **Choose the version** by [VERSIONING.md](VERSIONING.md), for example `8.0.2.1-preview.6`.
 2. **Prepare every file first**: the version in `vcpkg.json`, the changelog, the documents, and for a changed `abiKey` the
    check of the line and the new key in `config.json`. Write `MANIFEST.sha256` and commit. Any change after this
    point, a document included, needs all steps again: the acceptance is for one commit.

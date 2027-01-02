@@ -12,7 +12,7 @@ packaging script checks that it names every library and resource folder of the b
 
 | Status | Meaning |
 |---|---|
-| **Tested** | a test of `scripts/validate.ps1` ran it on the files of the packages, on 2026-12-25, Windows 11 x64, NVIDIA GPU, and compared the result with a value computed without OCCT |
+| **Tested** | a test of `scripts/validate.ps1` ran it on the files of this version of the packages, Windows 11 x64, NVIDIA GPU, and compared the result with a value computed without OCCT |
 | **Tested, write only** | the file was written and checked; reading it back was not tested |
 | **Available, not verified** | the library is in the package and was built with the option; no test ran this feature |
 | **Partial** | it works only in part; the limit is measured and written in the row |
@@ -101,7 +101,8 @@ test suite was not run on this build.
 
 | | Status |
 |---|---|
-| Windows 11 x64 | **Tested** (one computer) |
+| Windows 11 x64 | **Tested** (the computer of the build, NVIDIA graphics; the same DLLs, in `8.0.2.1-preview.5`, also on a second computer with Intel graphics) |
+| Windows Server 2022 x64 | **Tested** without graphics (the same DLLs, in `8.0.2.1-preview.5`) |
 | Windows 10 x64, a clean Windows without development tools | **Available, not verified** |
 | .NET 8 and .NET 10 projects with `PackageReference`, with and without `RuntimeIdentifier` `win-x64`, publish | **Tested** |
 | A program compiled with an older SDK of the same line, run with this Runtime | **Tested** (the SDK of the first build of the project, never published) |

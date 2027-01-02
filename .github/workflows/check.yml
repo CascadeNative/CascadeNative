@@ -29,6 +29,8 @@ jobs:
             run: tests\migration.ps1 -Work "$env:RUNNER_TEMP\m" -Parallel 4 -Only solution
           - name: version changes, shared folders and faults
             run: tests\migration.ps1 -Work "$env:RUNNER_TEMP\m" -Parallel 4 -Only shared,faults
+          - name: version changes, two requests for one program in a parallel build
+            run: tests\migration.ps1 -Work "$env:RUNNER_TEMP\m" -Parallel 2 -Only requests
           - name: several OCCT versions
             run: tests\new-version.ps1 -Work "$env:RUNNER_TEMP\nv"
     name: ${{ matrix.name }}

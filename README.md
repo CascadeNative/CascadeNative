@@ -13,9 +13,10 @@ Maintainer: HorsTheCode
 Contact: horsthecode@gmail.com
 Project: <https://github.com/CascadeNative/CascadeNative>, problems and questions: <https://github.com/CascadeNative/CascadeNative/issues>
 
-> **Status: preview.** `8.0.2.1-preview.5` is the first public version: [Runtime](https://www.nuget.org/packages/CascadeNative.Runtime.win-x64) and
-> [SDK](https://www.nuget.org/packages/CascadeNative.SDK.win-x64) on nuget.org, the source code and the
-> known limits in the [GitHub release](https://github.com/CascadeNative/CascadeNative/releases/tag/v8.0.2.1-preview.5).
+> **Status: preview.** `8.0.2.1-preview.6` corrects parallel builds of a solution, which could fail with `preview.5`, the first
+> public version. The published versions are on nuget.org: [Runtime](https://www.nuget.org/packages/CascadeNative.Runtime.win-x64) and
+> [SDK](https://www.nuget.org/packages/CascadeNative.SDK.win-x64); the source code and the known limits of each are in the
+> [GitHub releases](https://github.com/CascadeNative/CascadeNative/releases).
 > Names, options and content may still change. See [CHANGELOG.md](CHANGELOG.md).
 
 ## What it is
@@ -47,7 +48,7 @@ target_link_libraries(my_kit PRIVATE TKernel TKBRep TKPrim)
 ```
 
 ```xml
-<PackageReference Include="CascadeNative.Runtime.win-x64" Version="[8.0.2.1-preview.5, 8.0.2.100)" />
+<PackageReference Include="CascadeNative.Runtime.win-x64" Version="[8.0.2.1-preview.6, 8.0.2.100)" />
 ```
 
 A minimum of `8.0.2.1` would leave the previews out. After a change of the version, no "clean" is needed: the package
@@ -68,7 +69,7 @@ Everything is done by PowerShell scripts, without a global setting and without a
 
 ```powershell
 .\scripts\list.ps1                                   # the configurations
-.\scripts\validate.ps1 -Config occt-8.0.2 -Step All -Vcpkg <own vcpkg clone> -Release 8.0.2.1-preview.5 -Previous <earlier packages>
+.\scripts\validate.ps1 -Config occt-8.0.2 -Step All -Vcpkg <own vcpkg clone> -Release 8.0.2.1-preview.6 -Previous <earlier packages>
 .\scripts\compare.ps1 -A out\occt-8.0.2\b1 -B out\occt-8.0.2\b2
 .\scripts\publish-check.ps1 -Folder out\occt-8.0.2\b1\release
 ```

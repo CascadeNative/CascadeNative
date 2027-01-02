@@ -74,7 +74,7 @@ says what that means and how a kit should set them. The isolation of the resourc
 ## Kits
 
 - A kit built with the SDK `8.0.2.N` depends on `CascadeNative.Runtime.win-x64` `[8.0.2.N, 8.0.2.100)`; with a
-  preview SDK, on the exact preview as the minimum, for example `[8.0.2.1-preview.5, 8.0.2.100)`: NuGet sorts a
+  preview SDK, on the exact preview as the minimum, for example `[8.0.2.1-preview.6, 8.0.2.100)`: NuGet sorts a
   preview before its stable version, so `[8.0.2.1, ...)` leaves every preview of `8.0.2.1` out.
 - Two kits of the same line in one application share one Runtime: NuGet picks the highest minimum, once.
 - Two kits of two lines (`cn802` and a fake `cn999`) in one application: NuGet refuses with `NU1107`, a clear error

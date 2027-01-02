@@ -6,7 +6,7 @@ CascadeNative is an independent software project maintained by HorsTheCode.
 
 | Configuration | OCCT | ABI line | Suffix | Versions | Status |
 |---|---|---|---|---|---|
-| `occt-8.0.2` | 8.0.2 (tag `V8_0_2`) | `cn802` | `-cn802` | `8.0.2.1` to `8.0.2.99` | active; preview `8.0.2.1-preview.5` published 2026-12-26 |
+| `occt-8.0.2` | 8.0.2 (tag `V8_0_2`) | `cn802` | `-cn802` | `8.0.2.1` to `8.0.2.99` | active; first preview `8.0.2.1-preview.5` published 2026-12-26; newest `8.0.2.1-preview.6` ([CHANGELOG](../CHANGELOG.md)) |
 
 `scripts\list.ps1` prints the configurations from `configs/`. A configuration is never changed in place for
 another OCCT version: a new version is a new folder ([ADDING-OCCT-VERSION.md](ADDING-OCCT-VERSION.md)).
@@ -25,7 +25,7 @@ another OCCT version: a new version is a new folder ([ADDING-OCCT-VERSION.md](AD
 
 | | Supported |
 |---|---|
-| Operating system | Windows 10 and 11, x64 (tested on Windows 11 x64 only) |
+| Operating system | Windows 10 and 11, x64 (tested on Windows 11 x64; without graphics also on Windows Server 2022) |
 | Process | x64 only. .NET AnyCPU programs run as x64 on x64 Windows; x86 and ARM64 get warning CN0001 |
 | Visual C++ runtime | v14 Redistributable x64, 14.52 or newer, installed or deployed with the application |
 | .NET | any version that supports NuGet `PackageReference` and `buildTransitive` (tested: .NET 8, .NET 10) |

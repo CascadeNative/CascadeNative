@@ -24,6 +24,7 @@
       library    a program, a class library that references the package
       solution   three programs, two of them with one output folder, and two libraries, built in parallel
       shared     two programs with two versions, in one folder and in two; several processes that build into one folder
+      requests   two projects ask for the same program in one parallel build, while the step of the package waits
       faults     damaged outputs, a conflicting package, "clean", --no-build, options, hard links, a damaged cache
 
     Exit code 0: every check passed. -Report gets the result as JSON, with the SHA-256 of the packages.
@@ -39,7 +40,7 @@ param(
     [string[]]$Previous = @(),
     [string]$Report,
     [string]$NetPacks,            # a folder of .nupkg files of .NET, for the single-file program
-    [string[]]$Only = @('direct', 'library', 'solution', 'shared', 'faults'),   # a part of the cases, to share the work
+    [string[]]$Only = @('direct', 'library', 'solution', 'shared', 'requests', 'faults'),   # a part of the cases, to share the work
     [int]$Parallel = 4,
     [string]$Targets,             # another buildTransitive folder for the fake packages: to see this test fail
     [string]$Case                 # set by the script itself: one case, in its own process
@@ -122,6 +123,22 @@ if ($Case) {
             Write-Project 'OwnB' ($other + $foreign) -Program
             Write-File "$here\Own.slnx" '<Solution><Project Path="OwnA/OwnA.csproj" /><Project Path="OwnB/OwnB.csproj" /></Solution>'
             $programs = @{ One = 'shared'; Two = 'shared'; Three = 'shared'; OwnA = ''; OwnB = '' }
+        }
+        'requests' {
+            # MSBuild has one instance of App for both requests. While a target of the first one waits, the second one goes on
+            # and skips what is finished. "passed" says that a request came to a target that must run after the step.
+            Write-Project 'App' ($runtime + $foreign) -Program
+            $hold = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$here\hold.ps1&quot;"
+            $hooks = "<Target Name=`"TestPassed`" AfterTargets=`"`$(TestAfter)`" Condition=`"'`$(TestAfter)' != ''`"><Touch Files=`"$here\passed.txt`" AlwaysCreate=`"true`" /></Target>"
+            # A target of the user at the same place as the step of the package, and before it.
+            $hooks += "<Target Name=`"TestUser`" AfterTargets=`"CopyFilesToOutputDirectory`" Condition=`"'`$(TestHold)' == 'user'`"><Exec Command=`"$hold`" YieldDuringToolExecution=`"true`" /></Target>"
+            $file = "$here\App\App.csproj"; Write-File $file ([IO.File]::ReadAllText($file).Replace('</Project>', "$hooks</Project>"))
+            # Two lists of targets, as from a solution and from a project reference: MSBuild joins two equal requests.
+            foreach ($name in 'First', 'Second') { Write-File "$here\$name.proj" "<Project><Target Name=`"Ask`"><Touch Files=`"$here\asked-$name.txt`" AlwaysCreate=`"true`" /><MSBuild Projects=`"App\App.csproj`" Targets=`"`$(Verb)$(if ($name -eq 'Second') { ';GetTargetPath' })`" /></Target></Project>" }
+            Write-File "$here\Both.proj" '<Project><Target Name="Build"><MSBuild Projects="First.proj;Second.proj" Targets="Ask" BuildInParallel="true" /></Target></Project>'
+            # It waits for both requests, then until the second one has passed, or 4 seconds: a correct step does not let it pass.
+            Write-File "$here\hold.ps1" ('$d = $PSScriptRoot; $end = (Get-Date).AddSeconds(60)' + "`n" + 'while (-not ((Test-Path "$d\asked-First.txt") -and (Test-Path "$d\asked-Second.txt"))) { if ((Get-Date) -gt $end) { exit 1 }; Start-Sleep -Milliseconds 50 }' + "`n" + '$end = (Get-Date).AddSeconds(4); while (-not (Test-Path "$d\passed.txt") -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 50 }' + "`n" + '[IO.File]::WriteAllText("$d\held.txt", "$(Test-Path "$d\passed.txt")")')
+            $target = 'App\App.csproj'; $programs = @{ App = '' }
         }
         default {
             Write-Project 'App' ($runtime + $foreign + $conflict) -Program
@@ -210,6 +227,33 @@ if ($Case) {
                 Add-Result "three processes at once, round $round : never a wrong folder without an error" @(if ($left -and -not $bad) { $left }) "$bad processes failed, $($left.Count) problems in the folder"
                 [void](Invoke-Net @('build', 'One\One.csproj', "-p:RtV=$version", "-p:RtW=$version"))
                 Add-Result "three processes at once, round $round : the next build repairs" @(Test-Output $output $version $false)
+            }
+        }
+        elseif ($kind -eq 'requests') {
+            # Without the correction, the second request deleted the resources of the build before, because the step had not
+            # recorded them yet (IncrementalClean), or went on with a folder that was not exact yet.
+            # What waits: a target of the user before the step, or the step itself for the output folder, for the list of files to
+            # publish, for the publish folder.
+            foreach ($try in @(, @('build', 'user', $plan.pair[1])) + @(, @('build', 'output', $plan.held)) + @(, @('publish', 'list', $plan.held)) + @(, @('publish', 'folder', $plan.held))) {
+                $verb, $where, $version = $try
+                $output = Get-Output 'App' $verb; $folder = Join-Path $output $native
+                $after = if ($verb -eq 'build') { 'IncrementalClean' } else { 'ComputeAndCopyFilesToPublishDirectory' }
+                # Twice: the removal of old files needs the list of the build before.
+                foreach ($round in 1, 2) { [void](Invoke-Net @($verb, $target, "-p:RtV=$version")) }
+                Add-UserFiles $folder
+                foreach ($round in 1, 2) {
+                    Remove-Item "$here\asked-*.txt", "$here\passed.txt", "$here\held.txt" -ErrorAction SilentlyContinue
+                    $result = Invoke-Net @('build', 'Both.proj', '-m:4', "-p:RtV=$version", "-p:TestHold=$where", "-p:TestAfter=$after", "-p:TestHoldScript=$here\hold.ps1", "-p:Verb=$verb", '-p:Configuration=Release') -MayFail
+                    $problems = @(Test-Output $output $version $true) + @(Get-Warnings $result.Text)
+                    if ($result.Code) { $problems += "exit code $($result.Code)" }
+                    if (-not (Test-Path -LiteralPath "$here\held.txt")) { $problems += 'this test did not hold the step' }
+                    elseif ($where -ne 'user' -and [IO.File]::ReadAllText("$here\held.txt") -eq 'True') { $problems += 'the second request passed the step before its end' }
+                    Add-Result "two requests, $verb $round, waiting: $where, $version" $problems
+                }
+                if ($verb -eq 'build') {
+                    [void](Invoke-Net @('clean', $target, "-p:RtV=$version"))
+                    Add-Result "two requests, clean after $where, $version" @(Get-ChildItem -LiteralPath $folder -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '-cn\d+' -and $_.Name -notin 'my file.txt', "MyOwn-$($plan.line).dll" } | ForEach-Object { "still there: $($_.Name)" })
+                }
             }
         }
         elseif ($kind -ne 'faults') {
@@ -525,6 +569,13 @@ else {
         $sequences += , @($back, $new, $back, $new, '9.9.9.1', $new, 'none')
     }
 }
+# The files of the newer package, with a step that waits where the script of the case "requests" says: only for that case.
+$heldTargets = "$Work\held-targets"; Copy-Item -LiteralPath $source $heldTargets -Recurse
+$text = [IO.File]::ReadAllText("$source\cascadenative.sync.proj")
+$wait = '<PropertyGroup><TestPlace>output</TestPlace><TestPlace Condition="''$(Folder)'' == ''''">list</TestPlace><TestPlace Condition="$(Folder.Contains(''\pub\''))">folder</TestPlace></PropertyGroup><Target Name="TestHold" BeforeTargets="Files" Condition="''$(TestHold)'' == ''$(TestPlace)''"><Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(TestHoldScript)&quot;" YieldDuringToolExecution="true" /></Target>'
+[IO.File]::WriteAllText("$heldTargets\cascadenative.sync.proj", $text.Replace('</Project>', "$wait</Project>"))
+$held = if ($Candidate) { "$(($new -split '-')[0])-held.1" } else { '8.0.2.31' }
+Add-Package (Write-Package $id $held (New-RuntimeEntries $held $line $(if ($Candidate) { $content.Files } else { Get-FakeFiles 2 $line }) $heldTargets)) $held $false
 [void](Write-Package 'CnTest.Foreign' '1.0.0' ([ordered]@{ "runtimes/win-x64/native/CnForeign-$line.dll" = Get-Bytes 'other' 2048 }))
 $common = @($packages | Where-Object { $_.version -eq $pair[1] })[0].files.Keys | Where-Object { $_ -like '*.dll' } | Sort-Object | Select-Object -First 1
 [void](Write-Package 'CnTest.Conflict' '1.0.0' ([ordered]@{ "runtimes/win-x64/native/$common" = Get-Bytes 'conflict' 2048 }))
@@ -534,9 +585,9 @@ $Only = @($Only | ForEach-Object { $_ -split ',' })
 $jobs = @()
 for ($i = 0; $i -lt $sequences.Count; $i++) {
     $folder = "$Work\$i"; New-Item -ItemType Directory $folder | Out-Null
-    [IO.File]::WriteAllText("$folder\plan.json", ([ordered]@{ line = $line; framework = $framework; sequence = $sequences[$i]; pair = $pair; rising = $rising; netPacks = $(if ($NetPacks) { (Resolve-Path -LiteralPath $NetPacks).ProviderPath }); packages = $packages } | ConvertTo-Json -Depth 6))
+    [IO.File]::WriteAllText("$folder\plan.json", ([ordered]@{ line = $line; framework = $framework; sequence = $sequences[$i]; pair = $pair; rising = $rising; held = $held; netPacks = $(if ($NetPacks) { (Resolve-Path -LiteralPath $NetPacks).ProviderPath }); packages = $packages } | ConvertTo-Json -Depth 6))
     # The feed of every sequence is the same: a junction would do, a relative path does not need one.
-    foreach ($rid in '', 'win-x64') { foreach ($kind in 'direct', 'library', 'solution', 'shared', 'faults' | Where-Object { $_ -in $Only } | Where-Object { $i -eq 0 -or ($_ -notin 'faults', 'shared' -and ($Candidate -or $_ -eq 'direct' -or ($_ -eq 'solution' -and $i -eq 2))) }) { $jobs += [pscustomobject]@{ Folder = $folder; Case = "$kind+$rid"; Process = $null } } }
+    foreach ($rid in '', 'win-x64') { foreach ($kind in 'direct', 'library', 'solution', 'shared', 'requests', 'faults' | Where-Object { $_ -in $Only } | Where-Object { $i -eq 0 -or ($_ -notin 'faults', 'shared', 'requests' -and ($Candidate -or $_ -eq 'direct' -or ($_ -eq 'solution' -and $i -eq 2))) }) { $jobs += [pscustomobject]@{ Folder = $folder; Case = "$kind+$rid"; Process = $null } } }
     Copy-Item -LiteralPath "$Work\feed" "$folder\feed" -Recurse
 }
 $queue = New-Object Collections.Queue (, $jobs); $running = @(); $watch = [Diagnostics.Stopwatch]::StartNew()

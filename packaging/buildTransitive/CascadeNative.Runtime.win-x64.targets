@@ -28,10 +28,17 @@
          there: two projects with two versions share one output or publish folder. The project remembers in its obj
          folder what it did last, so an upgrade or a downgrade gives no warning, and the first build cannot see it.
        - CN0005: another package has a native library of the same name. NuGet and .NET choose one without a word.
+
+  Order. In a parallel build, a solution and a project reference can ask for the same project at the same time. MSBuild has
+  one instance of it for both: while a target of the first request waits for the MSBuild task, the second request goes on
+  and skips every target that is finished. AfterTargets alone does not stop it: the target before is finished, and nothing
+  that follows needs ours. It then came to IncrementalClean before the files were in FileWrites, and deleted them while
+  they were compared (CN0006, CN0007). So each target here that waits also has BeforeTargets, with a target of .NET
+  that every request must pass: a second request waits there until ours is finished.
 -->
 <Project>
   <!-- The output folder. A project that receives no DLL of the package has nothing to do. -->
-  <Target Name="_CascadeNativeBuild" AfterTargets="CopyFilesToOutputDirectory">
+  <Target Name="_CascadeNativeBuild" AfterTargets="CopyFilesToOutputDirectory" BeforeTargets="PrepareForRun">
     <ItemGroup>
       <_CascadeNativeDll Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' == 'CascadeNative.Runtime.win-x64'" />
       <_CascadeNativeList Include="$(MSBuildThisFileDirectory)cascadenative-*.files.txt" Condition="'@(_CascadeNativeDll)' != ''" />
@@ -99,6 +106,13 @@
              Text="The package %(_CascadeNativeClash.NuGetPackageId) %(_CascadeNativeClash.NuGetPackageVersion) also has @(_CascadeNativeClash, ', '). The output gets the file of CascadeNative.Runtime.win-x64. If the other package needs its own, the two cannot be in one program; if it only has a copy of OCCT, it should depend on CascadeNative.Runtime.win-x64 instead." />
   </Target>
 
+  <!-- The files of the package, before the list of the .NET SDK is made: the next target must not wait, because a second
+       request would go on with a list without the resources. -->
+  <Target Name="_CascadeNativePublishFiles" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)cascadenative.sync.proj" Targets="Files" Properties="Resources=$(CascadeNativeCopyResources)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CascadeNativePublishFile" />
+    </MSBuild>
+  </Target>
   <!-- The publish folder, from the list of the .NET SDK, which also has the DLLs for a published class library. -->
   <Target Name="_CascadeNativePublishList" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
@@ -113,9 +127,6 @@
       <!-- Asked before the copy: a folder without a record gets that of the package from the .NET SDK. -->
       <_CascadeNativePublishNew Condition="!Exists('$(_CascadeNativePublishTo)%(_CascadeNativePublishRecord.Filename)%(_CascadeNativePublishRecord.Extension)')">true</_CascadeNativePublishNew>
     </PropertyGroup>
-    <MSBuild Projects="$(MSBuildThisFileDirectory)cascadenative.sync.proj" Targets="Files" Properties="Resources=$(CascadeNativeCopyResources)" Condition="'@(_CascadeNativePublishDll)' != ''">
-      <Output TaskParameter="TargetOutputs" ItemName="_CascadeNativePublishFile" />
-    </MSBuild>
     <ItemGroup Condition="'@(_CascadeNativePublishDll)' != ''">
       <ResolvedFileToPublish Include="@(_CascadeNativePublishFile)" Condition="'%(_CascadeNativePublishFile.Kind)' == 'resource'" RelativePath="$(_CascadeNativePublishFolder)%(_CascadeNativePublishFile.Path)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
       <ResolvedFileToPublish Include="@(_CascadeNativePublishRecord)" RelativePath="$(_CascadeNativePublishFolder)%(_CascadeNativePublishRecord.Filename)%(_CascadeNativePublishRecord.Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
@@ -123,7 +134,7 @@
   </Target>
   <!-- After the copy of the .NET SDK, which compares size and time only. That copy does not replace the record of the
        version that was published here last: the record is written at publish time, so it is newer than the package. -->
-  <Target Name="_CascadeNativePublish" AfterTargets="CopyFilesToPublishDirectory" Condition="'$(_CascadeNativePublishTo)' != ''">
+  <Target Name="_CascadeNativePublish" AfterTargets="CopyFilesToPublishDirectory" BeforeTargets="ComputeAndCopyFilesToPublishDirectory" Condition="'$(_CascadeNativePublishTo)' != ''">
     <MSBuild Projects="$(MSBuildThisFileDirectory)cascadenative.sync.proj" Targets="Sync" Properties="Folder=$(_CascadeNativePublishTo);Resources=$(CascadeNativeCopyResources);Bundled=$(_CascadeNativeBundled);NoRecord=$(_CascadeNativePublishNew)">
       <Output TaskParameter="TargetOutputs" ItemName="_CascadeNativePublished" />
     </MSBuild>
